@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>PhoneDrop</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#070712;
+  --surface:#111120;
+  --surface2:#181828;
+  --border:rgba(255,255,255,0.09);
+  --border2:rgba(255,255,255,0.16);
+  --accent:#00e5b4;
+  --accent-dim:rgba(0,229,180,0.13);
+  --yellow:#f5c842;
+  --text:#eeeef8;
+  --muted:#55556a;
+  --muted2:#8888a8;
+  --r:22px;
+}
+html,body{height:100%;background:#000;overflow:hidden;
+  font-family:'Outfit',sans-serif;-webkit-font-smoothing:antialiased;}
+#app{
+  max-width:430px;margin:0 auto;height:100vh;
+  position:relative;overflow:hidden;
+  /* rich deep gradient base */
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,229,180,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 100% 80%, rgba(100,60,255,0.07) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 35% at 0% 90%, rgba(0,140,255,0.06) 0%, transparent 55%),
+    linear-gradient(170deg, #07071a 0%, #0a0a18 40%, #080714 100%);
+}
+
+/* screens */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;
+  transition:transform .4s cubic-bezier(.4,0,.2,1),opacity .4s ease;z-index:1;}
+.screen.off-right{transform:translateX(100%);opacity:0;pointer-events:none;}
+.screen.off-left{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.screen.on{transform:translateX(0);opacity:1;pointer-events:all;}
+
+/* topbar */
+.topbar{padding:54px 22px 20px;display:flex;align-items:center;
+  justify-content:space-between;flex-shrink:0;z-index:2;}
+.t-logo{font-size:28px;font-weight:800;color:var(--text);letter-spacing:-.5px;}
+.t-logo span{color:var(--accent);}
+.t-back{width:46px;height:46px;border-radius:50%;background:var(--surface2);
+  border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;flex-shrink:0;}
+.t-back svg{width:20px;height:20px;stroke:var(--muted2);stroke-width:2.5;
+  fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.t-gap{width:46px;}
+
+/* scrollable content */
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;
+  padding:0 18px;scrollbar-width:none;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* ─────────────────────────────
+   S1: OS CHOICE  (minimalist)
+───────────────────────────── */
+#s1{align-items:stretch;}
+#s1 .s1-inner{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:0 28px;gap:0;
+}
+.s1-logo{font-size:42px;font-weight:900;color:var(--text);
+  letter-spacing:-1px;margin-bottom:10px;text-align:center;}
+.s1-logo span{color:var(--accent);}
+.s1-tag{font-size:17px;color:var(--muted2);margin-bottom:64px;text-align:center;}
+.os-row{display:flex;gap:18px;width:100%;}
+.os-btn{
+  flex:1;background:var(--surface);border:2px solid var(--border2);
+  border-radius:28px;padding:42px 20px 32px;
+  display:flex;flex-direction:column;align-items:center;gap:18px;
+  cursor:pointer;
+  transition:border-color .2s,background .2s,transform .2s cubic-bezier(.34,1.4,.64,1);
+}
+.os-btn:hover{border-color:var(--accent);background:var(--accent-dim);transform:translateY(-6px);}
+.os-btn:active{transform:scale(0.94);}
+.os-icon{font-size:76px;line-height:1;}
+.os-label{font-size:26px;font-weight:800;color:var(--text);}
+.os-sub{font-size:14px;color:var(--muted2);text-align:center;line-height:1.4;}
+
+/* ─────────────────────────────
+   S2: PHONE GRID
+───────────────────────────── */
+.hero-banner{
+  background:linear-gradient(130deg,#101028 0%,#161640 55%,#0c1a2e 100%);
+  border-radius:var(--r);padding:26px 22px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:20px;border:1px solid rgba(0,229,180,0.18);
+  position:relative;overflow:hidden;gap:14px;
+}
+.hero-banner::before{content:'';position:absolute;top:-60px;right:-60px;
+  width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,229,180,0.11),transparent 70%);}
+.h-tag{display:inline-block;background:var(--yellow);color:#000;
+  font-size:12px;font-weight:800;padding:5px 12px;border-radius:50px;
+  letter-spacing:1px;margin-bottom:12px;}
+.h-title{font-size:28px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:6px;}
+.h-sub{font-size:14px;color:var(--muted2);}
+.h-img{width:120px;height:136px;object-fit:contain;flex-shrink:0;
+  filter:drop-shadow(0 8px 22px rgba(0,229,180,0.22));}
+
+.tabs-row{display:flex;gap:10px;margin-bottom:20px;overflow-x:auto;
+  padding-bottom:2px;scrollbar-width:none;}
+.tabs-row::-webkit-scrollbar{display:none;}
+.tab{padding:12px 22px;border-radius:50px;border:1px solid var(--border2);
+  background:var(--surface);color:var(--muted2);font-size:15px;font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:all .18s;flex-shrink:0;}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#000;}
+
+.sec-title{font-size:26px;font-weight:800;color:var(--text);
+  margin-bottom:16px;letter-spacing:-.3px;}
+.phone-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:120px;}
+.phone-card{
+  background:var(--surface);border:2px solid var(--border);
+  border-radius:var(--r);padding:20px 14px 18px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:border-color .2s,background .2s,transform .15s;
+  display:flex;flex-direction:column;align-items:center;
+}
+.phone-card:active{transform:scale(0.95);}
+.phone-card.selected{border-color:var(--accent);background:var(--accent-dim);}
+.phone-card-img{height:160px;width:100%;object-fit:contain;margin-bottom:14px;
+  transition:transform .3s;filter:drop-shadow(0 4px 18px rgba(0,0,0,0.55));}
+.phone-card:hover .phone-card-img{transform:scale(1.07) translateY(-5px);}
+.phone-card-name{font-size:15px;font-weight:700;color:var(--text);
+  text-align:center;line-height:1.2;margin-bottom:10px;}
+.phone-card-new{background:var(--yellow);color:#000;font-size:11px;
+  font-weight:800;padding:4px 11px;border-radius:50px;letter-spacing:1px;}
+.phone-card-check{position:absolute;top:10px;right:10px;width:28px;height:28px;
+  border-radius:50%;background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transform:scale(0);
+  transition:all .22s cubic-bezier(.34,1.5,.64,1);}
+.phone-card.selected .phone-card-check{opacity:1;transform:scale(1);}
+.phone-card-check svg{width:14px;height:14px;stroke:#000;stroke-width:2.5;fill:none;
+  stroke-linecap:round;stroke-linejoin:round;}
+
+/* ─────────────────────────────
+   S3: OPTIONS
+───────────────────────────── */
+.sel-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px;}
+.sel-card{background:var(--surface);border-radius:var(--r);padding:18px 14px;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  border:1px solid var(--border2);}
+.sel-card-img{height:116px;width:100%;object-fit:contain;
+  filter:drop-shadow(0 2px 12px rgba(0,0,0,0.55));}
+.sel-card-name{font-size:15px;font-weight:700;color:var(--text);text-align:center;}
+.sel-storage{width:100%;background:var(--surface2);border:1px solid var(--border2);
+  border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;color:var(--text);
+  display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.sel-storage svg{width:16px;height:16px;stroke:var(--muted2);stroke-width:2;fill:none;}
+
+.acc-section-title{font-size:22px;font-weight:800;color:var(--text);
+  margin-bottom:16px;letter-spacing:-.3px;}
+.acc-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;
+  scrollbar-width:none;margin-bottom:28px;}
+.acc-row::-webkit-scrollbar{display:none;}
+.acc-card{flex-shrink:0;width:116px;background:var(--surface);
+  border:2px solid var(--border);border-radius:var(--r);
+  padding:18px 10px 14px;display:flex;flex-direction:column;
+  align-items:center;gap:10px;cursor:pointer;transition:all .18s;}
+.acc-card.selected{border-color:var(--accent);background:var(--accent-dim);}
+.acc-card:active{transform:scale(0.93);}
+.acc-emoji{font-size:48px;height:60px;display:flex;align-items:center;justify-content:center;}
+.acc-name{font-size:12px;font-weight:600;color:var(--muted2);
+  text-align:center;line-height:1.3;}
+.acc-card.selected .acc-name{color:var(--accent);}
+
+.slider-wrap{margin-bottom:130px;}
+.slider-top{display:flex;justify-content:space-between;margin-bottom:12px;}
+.slider-title{font-size:22px;font-weight:800;color:var(--text);}
+.slider-val{font-size:22px;font-weight:800;color:var(--accent);}
+input[type=range]{-webkit-appearance:none;width:100%;height:7px;
+  border-radius:4px;background:var(--surface2);outline:none;margin-bottom:10px;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
+  width:28px;height:28px;border-radius:50%;background:var(--accent);
+  cursor:pointer;border:3px solid var(--bg);
+  box-shadow:0 0 14px rgba(0,229,180,0.5);}
+.range-marks{display:flex;justify-content:space-between;
+  font-size:14px;color:var(--muted);font-weight:500;}
+
+/* bottom sheet */
+.sheet-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.65);
+  z-index:49;opacity:0;pointer-events:none;transition:opacity .3s;}
+.sheet-overlay.open{opacity:1;pointer-events:all;}
+.storage-sheet{position:absolute;bottom:0;left:0;right:0;
+  background:#151525;border-radius:26px 26px 0 0;
+  border-top:1px solid var(--border2);padding:22px 20px 52px;
+  z-index:50;transform:translateY(100%);
+  transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.storage-sheet.open{transform:translateY(0);}
+.sheet-handle{width:42px;height:5px;background:var(--border2);
+  border-radius:3px;margin:0 auto 22px;}
+.storage-opt{padding:18px 20px;border-radius:16px;font-size:20px;
+  font-weight:600;color:var(--text);cursor:pointer;transition:background .15s;}
+.storage-opt:hover{background:var(--surface2);}
+.storage-opt.picked{color:var(--accent);}
+
+/* bottom bar */
+.bottom-bar{position:absolute;bottom:0;left:0;right:0;
+  padding:14px 20px 38px;
+  background:linear-gradient(to top,var(--bg) 60%,transparent);}
+.cta-btn{width:100%;height:58px;border-radius:16px;border:none;
+  background:var(--accent);color:#000;font-size:18px;font-weight:800;
+  cursor:pointer;font-family:'Outfit',sans-serif;
+  transition:background .15s,transform .12s;
+  box-shadow:0 4px 28px rgba(0,229,180,0.32);}
+.cta-btn:disabled{background:var(--surface2);color:var(--muted);
+  box-shadow:none;cursor:not-allowed;}
+.cta-btn:not(:disabled):active{transform:scale(0.97);}
+
+.del-restart{
+  background:var(--surface2);border:1px solid var(--border2);
+  color:var(--muted2);border-radius:16px;padding:16px 36px;
+  font-size:16px;font-weight:600;cursor:pointer;
+  font-family:'Outfit',sans-serif;transition:all .15s;
+  animation:slideUp .55s cubic-bezier(.34,1.4,.64,1) .4s both;
+}
+.del-restart:hover{color:var(--text);border-color:var(--muted2);}
+
+/* ─────────────────────────────
+   S4: DELIVERY
+───────────────────────────── */
+#s4{
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(0,229,180,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 0% 100%, rgba(0,100,255,0.06) 0%, transparent 55%),
+    linear-gradient(170deg,#07070f 0%,#091410 60%,#060d07 100%);
+}
+.del-wrap{flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:space-between;
+  padding:0 28px 48px;text-align:center;}
+.del-hero{padding-top:56px;}
+.del-icon{font-size:80px;margin-bottom:22px;
+  animation:popIn .6s cubic-bezier(.34,1.5,.64,1) both;}
+@keyframes popIn{from{transform:scale(0) rotate(-15deg);opacity:0;}
+  to{transform:scale(1) rotate(0);opacity:1;}}
+.del-title{font-size:36px;font-weight:800;color:var(--text);
+  line-height:1.2;margin-bottom:0;
+  animation:slideUp .55s cubic-bezier(.34,1.4,.64,1) .2s both;}
+@keyframes slideUp{
+  from{opacity:0;transform:translateY(18px);}
+  to{opacity:1;transform:translateY(0);}}
+
+/* road – FIX: truck uses left only, no transform conflict */
+.road-scene{width:calc(100% + 56px);margin-left:-28px;
+  position:relative;height:150px;flex-shrink:0;overflow:hidden;}
+.road-surface{position:absolute;bottom:0;left:0;right:0;
+  height:62px;background:#181c28;}
+.road-surface::before{content:'';position:absolute;top:0;left:0;right:0;
+  height:3px;background:#252a40;}
+.road-dash{position:absolute;bottom:27px;left:-90px;
+  height:7px;width:60px;background:rgba(255,255,255,0.25);
+  border-radius:3px;animation:dashMove 1.1s linear infinite;}
+.road-dash:nth-child(2){animation-delay:-.37s;}
+.road-dash:nth-child(3){animation-delay:-.74s;}
+@keyframes dashMove{from{left:-90px;}to{left:calc(100% + 20px);}}
+
+/* truck: separate wrapper for horizontal + bounce, no transform conflict */
+.truck-mover{
+  position:absolute;bottom:58px;
+  animation:truckH 3.8s ease-in-out infinite;
+}
+.truck-bouncer{animation:truckBounce .24s ease-in-out infinite;}
+.truck-emoji{font-size:96px;line-height:1;display:block;
+  filter:drop-shadow(0 8px 22px rgba(0,0,0,0.5));}
+.box-emoji{position:absolute;top:-52px;left:50%;
+  margin-left:-20px;font-size:38px;line-height:1;
+  animation:boxWobble .24s ease-in-out infinite;}
+@keyframes truckH{
+  0%{left:-180px;opacity:0;}
+  8%{opacity:1;}
+  40%{left:calc(50% - 48px);}
+  60%{left:calc(50% - 48px);}
+  92%{opacity:1;}
+  100%{left:calc(100% + 70px);opacity:0;}
+}
+@keyframes truckBounce{
+  0%,100%{transform:translateY(0);}
+  50%{transform:translateY(-5px);}
+}
+@keyframes boxWobble{
+  0%,100%{transform:rotate(-2deg);}
+  50%{transform:rotate(2deg);}
+}
+
+.del-restart{
+  background:var(--surface2);border:1px solid var(--border2);
+  color:var(--muted2);border-radius:16px;padding:16px 36px;
+  font-size:16px;font-weight:600;cursor:pointer;
+  font-family:'Outfit',sans-serif;transition:all .15s;
+  animation:slideUp .55s cubic-bezier(.34,1.4,.64,1) .4s both;
+}
+.del-restart:hover{color:var(--text);border-color:var(--muted2);}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- S1 -->
+<div class="screen on" id="s1">
+  <div class="s1-inner">
+    <div class="s1-logo">Phone<span>Drop</span></div>
+    <div class="s1-tag">Premium devices, fast delivery</div>
+    <div class="os-row">
+      <div class="os-btn" onclick="chooseOS('ios')">
+        <div class="os-icon">🍎</div>
+        <div class="os-label">iOS</div>
+        <div class="os-sub">iPhone 17 lineup</div>
+      </div>
+      <div class="os-btn" onclick="chooseOS('android')">
+        <div class="os-icon">🤖</div>
+        <div class="os-label">Android</div>
+        <div class="os-sub">Samsung &amp; Pixel</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S2 -->
+<div class="screen off-right" id="s2">
+  <div class="topbar">
+    <div class="t-back" onclick="navigate('s1','left')">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <div class="t-logo" id="s2-title">iOS</div>
+    <div class="t-gap"></div>
+  </div>
+  <div class="scroll">
+    <div class="hero-banner">
+      <div>
+        <div class="h-tag" id="s2-tag">iPHONE 17</div>
+        <div class="h-title" id="s2-htitle">iPhone 17<br>Collection</div>
+        <div class="h-sub">Choose your premium device</div>
+      </div>
+      <img class="h-img" id="s2-himg" src="" alt=""
+           onerror="this.style.display='none'">
+    </div>
+    <div class="tabs-row" id="s2-tabs"></div>
+    <div class="sec-title" id="s2-grid-title">Choose Your iPhone</div>
+    <div class="phone-grid" id="s2-grid"></div>
+  </div>
+  <div class="bottom-bar">
+    <button class="cta-btn" id="btn-s2" disabled
+            onclick="navigate('s3')">Continue</button>
+  </div>
+</div>
+
+<!-- S3 -->
+<div class="screen off-right" id="s3">
+  <div class="topbar">
+    <div class="t-back" onclick="navigate('s2','left')">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <div class="t-logo">Your <span>Order</span></div>
+    <div class="t-gap"></div>
+  </div>
+  <div class="scroll" style="padding-bottom:20px;">
+    <div class="sec-title" style="font-size:20px;margin-bottom:14px;">Your Selection</div>
+    <div class="sel-grid" id="sel-grid"></div>
+
+    <div class="acc-section-title">Accessories</div>
+    <div class="acc-row">
+      <div class="acc-card" onclick="this.classList.toggle('selected')">
+        <div class="acc-emoji">🎧</div>
+        <div class="acc-name">AirPods Pro</div>
+      </div>
+      <div class="acc-card" onclick="this.classList.toggle('selected')">
+        <div class="acc-emoji">🎧</div>
+        <div class="acc-name">AirPods Max</div>
+      </div>
+      <div class="acc-card" onclick="this.classList.toggle('selected')">
+        <div class="acc-emoji">🔋</div>
+        <div class="acc-name">MagSafe</div>
+      </div>
+      <div class="acc-card" onclick="this.classList.toggle('selected')">
+        <div class="acc-emoji">📱</div>
+        <div class="acc-name">Case</div>
+      </div>
+      <div class="acc-card" onclick="this.classList.toggle('selected')">
+        <div class="acc-emoji">⌚</div>
+        <div class="acc-name">Apple Watch</div>
+      </div>
+    </div>
+
+    <div class="slider-wrap">
+      <div class="slider-top">
+        <span class="slider-title">Payback Terms</span>
+        <span class="slider-val" id="slider-val">4 months</span>
+      </div>
+      <input type="range" min="4" max="12" step="2" value="4" id="term-slider"
+        oninput="document.getElementById('slider-val').textContent=this.value+' months'">
+      <div class="range-marks">
+        <span>4</span><span>6</span><span>8</span><span>10</span><span>12</span>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <button class="cta-btn" onclick="navigate('s4')">OK</button>
+  </div>
+  <div class="sheet-overlay" id="sheet-overlay" onclick="closeStorage()"></div>
+  <div class="storage-sheet" id="storage-sheet">
+    <div class="sheet-handle"></div>
+    <div style="font-size:18px;font-weight:800;color:var(--text);margin-bottom:10px;">Storage</div>
+    <div id="storage-opts"></div>
+  </div>
+</div>
+
+<!-- S4 -->
+<div class="screen off-right" id="s4">
+  <div class="del-wrap">
+    <div class="del-hero">
+      <div class="del-icon">🎉</div>
+      <div class="del-title">Already delivering<br>it to you!</div>
+      <div class="del-sub" style="display:none;"></div>
+    </div>
+    <div class="road-scene">
+      <div class="road-surface">
+        <div class="road-dash"></div>
+        <div class="road-dash"></div>
+        <div class="road-dash"></div>
+      </div>
+      <div class="truck-mover">
+        <div class="truck-bouncer">
+          <div class="box-emoji">📦</div>
+          <div class="truck-emoji">🚚</div>
+        </div>
+      </div>
+    </div>
+    <button class="del-restart" onclick="restart()">← Start Over</button>
+  </div>
+</div>
+
+</div>
+<script>
+/* ══ IMAGES via weserv proxy ══
+   All URLs from user's chat history or found online, proxied through
+   images.weserv.nl to bypass hotlink protection.
+*/
+var W = 'https://images.weserv.nl/?w=400&url=';
+
+var PHONES = {
+  ios: [
+    {
+      id:'iph17promax', name:'iPhone 17 Pro Max', isNew:true,
+      storage:['256GB','512GB','2TB'],
+      img: W + 'fdn2.gsmarena.com/vv/bigpic/apple-iphone-17-pro-max.jpg'
+    },
+    {
+      id:'iph17pro', name:'iPhone 17 Pro', isNew:true,
+      storage:['256GB','512GB','1TB'],
+      img: W + 'fdn2.gsmarena.com/vv/bigpic/apple-iphone-17-pro.jpg'
+    },
+    {
+      id:'iph17', name:'iPhone 17', isNew:true,
+      storage:['128GB','256GB','512GB'],
+      img: W + 'fdn2.gsmarena.com/vv/bigpic/apple-iphone-17.jpg'
+    },
+    {
+      id:'iph17air', name:'iPhone Air', isNew:true,
+      storage:['256GB','512GB','1TB'],
+      img: W + 'fdn2.gsmarena.com/vv/bigpic/apple-iphone-air.jpg'
+    }
+  ],
+  android: [
+    {
+      id:'s26ultra', name:'Galaxy S26 Ultra', isNew:true,
+      storage:['256GB','512GB','1TB'],
+      img: W + 'fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s25-ultra-5g.jpg'
+    },
+    {
+      id:'s26plus',  name:'Galaxy S26+',      isNew:false,
+      storage:['256GB','512GB'],
+      img: W + 'fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s25-plus-5g.jpg'
+    },
+    {
+      id:'s26',      name:'Galaxy S26',       isNew:false,
+      storage:['128GB','256GB','512GB'],
+      img: W + 'fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s25-5g.jpg'
+    },
+    {
+      id:'pixel10p', name:'Pixel 10 Pro',     isNew:true,
+      storage:['128GB','256GB','512GB'],
+      img: W + 'fdn2.gsmarena.com/vv/bigpic/google-pixel-9-pro.jpg'
+    }
+  ]
+};
+
+var activeOS = 'ios';
+var selectedPhones = {};  /* id -> true */
+var storageMap = {};      /* id -> storage string */
+
+/* ── navigate ── */
+function navigate(to, dir) {
+  dir = dir || 'right';
+  if (to === 's3') buildS3();
+  var screens = document.querySelectorAll('.screen');
+  for (var i = 0; i < screens.length; i++) {
+    var s = screens[i];
+    if (s.id === to) {
+      s.className = 'screen on';
+    } else if (s.classList.contains('on')) {
+      s.className = 'screen ' + (dir === 'right' ? 'off-left' : 'off-right');
+    }
+  }
+}
+
+/* ── S1 ── */
+function chooseOS(os) {
+  activeOS = os;
+  selectedPhones = {};
+  storageMap = {};
+  buildS2();
+  navigate('s2');
+}
+
+/* ── S2 ── */
+function buildS2() {
+  var list  = PHONES[activeOS];
+  var isIOS = activeOS === 'ios';
+
+  document.getElementById('s2-title').textContent    = isIOS ? 'iOS' : 'Android';
+  document.getElementById('s2-tag').textContent      = isIOS ? 'iPHONE 17' : 'ANDROID';
+  document.getElementById('s2-htitle').innerHTML     = isIOS ? 'iPhone 17<br>Collection' : 'Android<br>Collection';
+  document.getElementById('s2-grid-title').textContent = isIOS ? 'Choose Your iPhone' : 'Choose Your Android';
+
+  var himg = document.getElementById('s2-himg');
+  himg.src = list[0].img;
+  himg.onerror = function(){ this.style.display = 'none'; };
+
+  var tabs = isIOS ? ['All','iPhone','Pro','Air'] : ['All','Samsung','Pixel'];
+  document.getElementById('s2-tabs').innerHTML = tabs.map(function(t, i) {
+    return '<div class="tab' + (i === 0 ? ' active' : '') +
+           '" onclick="activateTab(this)">' + t + '</div>';
+  }).join('');
+
+  buildGrid(list);
+  document.getElementById('btn-s2').disabled = true;
+}
+
+function activateTab(el) {
+  var all = el.parentNode.querySelectorAll('.tab');
+  for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+  el.classList.add('active');
+}
+
+function buildGrid(list) {
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var p   = list[i];
+    var sel = !!selectedPhones[p.id];
+    html += '<div class="phone-card' + (sel ? ' selected' : '') +
+            '" id="pc-' + p.id + '" onclick="togglePhone(\'' + p.id + '\')">' +
+            '<img class="phone-card-img" src="' + p.img + '" alt="' + p.name + '"' +
+            ' onerror="this.outerHTML=\'<div style=&quot;font-size:48px;height:140px;line-height:140px;text-align:center;&quot;>📱</div>\'">' +
+            '<div class="phone-card-name">' + p.name + '</div>' +
+            (p.isNew ? '<div class="phone-card-new">NEW</div>' : '<div style="height:18px;"></div>') +
+            '<div class="phone-card-check"><svg viewBox="0 0 14 14" fill="none">' +
+            '<polyline points="2,7 5.5,10.5 12,3.5" stroke="#000" stroke-width="2.5"' +
+            ' stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+            '</div>';
+  }
+  document.getElementById('s2-grid').innerHTML = html;
+}
+
+function togglePhone(id) {
+  if (selectedPhones[id]) {
+    delete selectedPhones[id];
+    delete storageMap[id];
+  } else {
+    selectedPhones[id] = true;
+    var list = PHONES[activeOS];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { storageMap[id] = list[i].storage[0]; break; }
+    }
+  }
+  buildGrid(PHONES[activeOS]);
+  var hasSel = Object.keys(selectedPhones).length > 0;
+  document.getElementById('btn-s2').disabled = !hasSel;
+}
+
+/* ── S3 ── */
+function buildS3() {
+  var list = PHONES[activeOS];
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
+    if (!selectedPhones[p.id]) continue;
+    var st = storageMap[p.id] || p.storage[0];
+    html += '<div class="sel-card">' +
+      '<img class="sel-card-img" src="' + p.img + '" alt="' + p.name + '"' +
+      ' onerror="this.outerHTML=\'<div style=&quot;font-size:40px;height:100px;line-height:100px;text-align:center;&quot;>📱</div>\'">' +
+      '<div class="sel-card-name">' + p.name + '</div>' +
+      '<div class="sel-storage" onclick="openStorage(\'' + p.id + '\')">' +
+      '<span id="st-' + p.id + '">' + st + '</span>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+      '<polyline points="6 9 12 15 18 9"/></svg>' +
+      '</div></div>';
+  }
+  document.getElementById('sel-grid').innerHTML = html;
+}
+
+function openStorage(pid) {
+  var list = PHONES[activeOS];
+  var phone = null;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].id === pid) { phone = list[i]; break; }
+  }
+  if (!phone) return;
+  var cur = storageMap[pid] || phone.storage[0];
+  var html = '';
+  for (var j = 0; j < phone.storage.length; j++) {
+    var s = phone.storage[j];
+    html += '<div class="storage-opt' + (s === cur ? ' picked' : '') +
+            '" onclick="pickStorage(\'' + pid + '\',\'' + s + '\')">' + s + '</div>';
+  }
+  document.getElementById('storage-opts').innerHTML = html;
+  document.getElementById('storage-sheet').classList.add('open');
+  document.getElementById('sheet-overlay').classList.add('open');
+}
+
+function closeStorage() {
+  document.getElementById('storage-sheet').classList.remove('open');
+  document.getElementById('sheet-overlay').classList.remove('open');
+}
+
+function pickStorage(pid, val) {
+  storageMap[pid] = val;
+  var el = document.getElementById('st-' + pid);
+  if (el) el.textContent = val;
+  closeStorage();
+}
+
+/* ── restart ── */
+function restart() {
+  selectedPhones = {};
+  storageMap = {};
+  document.getElementById('term-slider').value = 4;
+  document.getElementById('slider-val').textContent = '4 months';
+  var cards = document.querySelectorAll('.acc-card');
+  for (var i = 0; i < cards.length; i++) cards[i].classList.remove('selected');
+  navigate('s1', 'left');
+}
+</script>
+</body>
+</html>
